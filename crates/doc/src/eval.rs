@@ -9071,9 +9071,10 @@ fn pattern_copy_name(names: &mut BodyNames, f: &Feature, slot: Option<usize>, so
     }
 }
 
-/// A pattern's Join (#21625): the bodies it copies from and the copies it made (`st.bodies` from
-/// `before` on, made by `f`) are joined into one where they touch or overlap. The bodies copied
-/// from are the bodies picked, or, for a pattern of features, the bodies those features made.
+/// A pattern's Join (#21625), and the Combine of a Mirror of features: the bodies it copies from
+/// and the copies it made (`st.bodies` from `before` on, made by `f`) are joined into one where
+/// they touch or overlap. The bodies copied from are the bodies picked, or, for a pattern or
+/// mirror of features, the bodies those features made.
 /// The first keeps its name and place; each piece that touches nothing of the rest stays a body
 /// of its own, named as a copy. A join the kernel refuses fails the feature, saying so.
 fn join_pattern_copies(st: &mut ModelState, f: &Feature, features: &[FeatureId], bodies: &[crate::BodyName], before: usize) -> Result<()> {
@@ -21742,7 +21743,10 @@ fn eval_feature_kind(
         FeatureKind::Mirror { features, plane, bodies, combine, placements } => {
             let m = mirror_copy(doc, vals, st, f, plane)?;
             if bodies.is_empty() {
-                return replay(doc, vals, f, st, features, &[m], history, warning, sources);
+                // Combine joins the copies to the bodies the features made, as a pattern's Join does.
+                let before = st.bodies.len();
+                replay(doc, vals, f, st, features, &[m], history, warning, sources)?;
+                return if *combine { join_pattern_copies(st, f, features, &[], before) } else { Ok(()) };
             }
             let mut output = 0;
             // Copies evaluated on each frame a placement is dragged, which nothing cuts or joins:

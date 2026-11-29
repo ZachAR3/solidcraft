@@ -316,7 +316,7 @@ pub static COMMANDS: &[CommandSpec] = &[
         .contract(&MIRROR_CONTRACT)
         .output(output_schema_for::<FeatureResult>)
         .params(concat!(
-            "features: [names] | bodies: [names] (combine?: join with the original; placements?: [[occurrence ids]] one per body to pick exact placements); ",
+            "features: [names] | bodies: [names] (placements?: [[occurrence ids]] one per body to pick exact placements); combine?: join each copy to the original it touches (with features: to the bodies they made); ",
             "plane: XY|XZ|YZ|construction plane name or id|{origin, normal}|{origin, x_dir, y_dir} (origin coordinates may be length expressions; the mirror follows them, or a construction plane)",
         )),
     CommandSpec::new("solid.hole", "Hole", hole).begins_edit()

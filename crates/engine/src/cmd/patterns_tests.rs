@@ -5326,6 +5326,30 @@ fn mirror_combine_unmerged_copies_inherit_seed_material() {
     }
 }
 
+/// Combine on a Mirror of features joins the mirrored copy to the body the features made, as it
+/// does for a Mirror of bodies. Before, a mirror of features ignored it and always made a new body.
+#[test]
+fn a_mirror_of_features_with_combine_joins_the_copy_it_touches() {
+    let plate = |s: &mut Session, corner: [f64; 3]| {
+        run(s, "solid.box", json!({"corner": corner, "length": 20, "width": 10, "height": 5, "body_name": "Plate", "name": "PlateBox"}));
+    };
+    // Against the plane: one body of twice the plate, under the plate's name.
+    let mut s = Session::default();
+    plate(&mut s, [0.0, 0.0, 0.0]);
+    run(&mut s, "solid.mirror", json!({"features": ["PlateBox"], "plane": "YZ", "combine": true, "name": "Mir"}));
+    assert_eq!(body_names(&s), ["Plate"]);
+    assert!(rel(volume(&mut s), 2000.0) < 1e-9, "{}", volume(&mut s));
+    // Turned off by an edit: the copy is a body of its own again.
+    run(&mut s, "timeline.edit", json!({"feature": "Mir", "set": {"combine": false}}));
+    assert_eq!(body_names(&s).len(), 2, "{:?}", body_names(&s));
+    // Away from the plane, the copy touches nothing and stays a body of its own.
+    let mut s = Session::default();
+    plate(&mut s, [20.0, 0.0, 0.0]);
+    run(&mut s, "solid.mirror", json!({"features": ["PlateBox"], "plane": "YZ", "combine": true}));
+    assert_eq!(body_names(&s).len(), 2, "{:?}", body_names(&s));
+    assert!(rel(volume(&mut s), 2000.0) < 1e-9, "{}", volume(&mut s));
+}
+
 /// A pattern of picked placements adds them again once and keeps no timeline feature, so a body
 /// pattern redefined into one says so instead of "did not make a feature" (#22942).
 #[test]
